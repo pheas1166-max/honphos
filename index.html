@@ -117,16 +117,20 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .sheet .sig{display:flex;justify-content:space-between;margin-top:40px;font-size:14px;gap:20px}
 .sheet .sig div{text-align:center;min-width:180px}
 .sheet .sig div span{display:block;margin-top:60px;border-top:1px dotted #888;padding-top:4px}
+#psheet{display:none}
+@media print{@page{margin:10mm}html,body{background:#fff!important}body>*:not(#psheet){display:none!important}#psheet{display:block!important}.sheet{padding:0;max-width:none}.sheet tr{break-inside:avoid}.sheet thead{display:table-header-group}}
 </style>
 <div id="toast" role="status"></div>
 <div class="bar" id="bar">
   <div class="wrap">
     <button class="pri" data-act="preview">មើលទំព័របញ្ជាទិញ</button>
-    <button data-act="download">ទាញយកទំព័រ (HTML)</button>
+    <button data-act="pdf">ទាញយកជា PDF</button>
+    <button data-act="xlsx">ទាញយកជា Excel</button>
     <button data-act="copy">ចម្លងជាអត្ថបទ</button>
   </div>
 </div>
 <div id="dlg"></div>
+<div id="psheet"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -180,6 +184,7 @@ function startDb(d){
   },err);
 }
 (async()=>{
+  await 0;
   const t=setTimeout(()=>startLocal('រក្សាទុកក្នុងឧបករណ៍នេះតែប៉ុណ្ណោះ'),12000);
   let d=null;try{d=window.claude&&await window.claude.use('db')}catch(e){}
   clearTimeout(t);
@@ -281,7 +286,7 @@ function render(){
   if(S.tab==='set'&&aid?.[0]!=='s')$('#v-set').innerHTML=rSet();
   if(aid==='q'||aid==='cq'){const el=$('#'+aid);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
 }
-function openDlg(m){$('#dlg').innerHTML=`<div class="dlg" data-act="close"><div><div class="top"><button data-act="download">ទាញយក HTML</button><button data-act="close">បិទ</button></div>${sheet(m)}</div></div>`}
+function openDlg(m){$('#dlg').innerHTML=`<div class="dlg" data-act="close"><div><div class="top"><button class="pri" data-act="pdf">ទាញយកជា PDF</button><button data-act="xlsx">Excel</button><button data-act="close">បិទ</button></div>${sheet(m)}</div></div>`}
 
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act],[data-tab]');if(!b)return;
@@ -304,6 +309,15 @@ document.addEventListener('click',async ev=>{
     case 'preview':openDlg(S.month);break;
     case 'close':$('#dlg').innerHTML='';break;
     case 'copy':try{await navigator.clipboard.writeText(text(S.month));toast('បានចម្លង · បិទភ្ជាប់ក្នុង Telegram បាន')}catch(e){toast('ចម្លងមិនបាន')}break;
+    case 'pdf':{$('#dlg').innerHTML='';$('#psheet').innerHTML=sheet(S.month);toast('ជ្រើស «Save as PDF» (រក្សាទុកជា PDF) ក្នុងផ្ទាំងបោះពុម្ព');try{await document.fonts.ready}catch(e){}setTimeout(()=>{window.print()},350);break}
+    case 'xlsx':{if(!window.XLSX){toast('មិនអាចផ្ទុកឧបករណ៍ Excel សូមភ្ជាប់ internet');break}
+      const o2=S.orders[S.month],p=hasPrice(o2),d=new Date();
+      const aoa=[[S.set.clinic],['សំណើបញ្ជាទិញថ្នាំ '+mLabel(S.month)],['កាលបរិច្ឆេទ៖ '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+(S.set.supplier?' · ជូនចំពោះ៖ '+S.set.supplier:'')],[],p?['ល.រ','ឈ្មោះថ្នាំ','ឯកតា','ចំនួន','តម្លៃ/ឯកតា','សរុប']:['ល.រ','ឈ្មោះថ្នាំ','ឯកតា','ចំនួន']];
+      o2.items.forEach((it,i)=>aoa.push(p?[i+1,it.name,it.unit||'ប្រអប់',+it.boxes||0,+it.price||'',(+it.price||0)*(+it.boxes||0)||'']:[i+1,it.name,it.unit||'ប្រអប់',+it.boxes||0]));
+      if(p)aoa.push([],['','','','','សរុបទាំងអស់',total(o2)]);
+      const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:7},{wch:38},{wch:12},{wch:10},{wch:14},{wch:14}];
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'បញ្ជាទិញ');
+      try{XLSX.writeFile(wb,'Order-'+S.month+'.xlsx');toast('បានទាញយក Excel')}catch(e){toast('ទាញយកមិនបាន')}break}
     case 'download':{let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
       if(!dl){const bl=new Blob([sheetFile(S.month)],{type:'text/html'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='Order-'+S.month+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('បានទាញយក · ផ្ញើឯកសារនេះទៅអ្នកលក់ថ្នាំ');break}
       try{await dl.save({filename:'Order-'+S.month+'.html',data:sheetFile(S.month)});toast('បានទាញយក · ផ្ញើឯកសារនេះទៅអ្នកលក់ថ្នាំ')}catch(e){if(e&&e.code!=='declined')toast(e.code==='host_unavailable'?'សូមបើកក្នុង browser ដើម្បីទាញយក':'ទាញយកមិនបាន')}break}
@@ -329,6 +343,7 @@ document.addEventListener('submit',ev=>{
   if(ev.target.id==='mf'){const name=$('#fn').value.trim();if(!name)return;const id=S.edit||uid();putMed({id,name,unit:$('#fu').value.trim()||'ប្រអប់',price:parseFloat($('#fp').value)||0});toast(S.edit?'បានរក្សាទុក':'បានបន្ថែម '+name);S.edit=null;render()}
   if(ev.target.id==='sf'){S.set={clinic:$('#s1').value.trim()||'បន្ទប់ថែទាំ ហុន ភាស់',phone:$('#s2').value.trim(),addr:$('#s3').value.trim(),supplier:$('#s4').value.trim(),cur:$('#s5').value.trim()||'៛'};document.activeElement.blur();putSet();toast('បានរក្សាទុក')}
 });
+window.addEventListener('afterprint',()=>{$('#psheet').innerHTML=''});
 render();
 }
 </script>
