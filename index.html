@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>បញ្ជាទិញថ្នាំ ហុន ភាស់</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0a5bb5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ហុន ភាស់"><meta name="claude:search" content="A monthly medicine purchase-order tool for a small care room. Keep a catalog of medicines, pick the ones to buy each month with a number of boxes, and the next month's list is started automatically from the previous one. Export a printable order sheet with the care room's name as an HTML page to send to the supplier, or copy it as text. Looks like a clean pharmacy order pad in petrol blue and white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, practical — a tool used every month
+   IDEA: a pharmacy order pad: lined rows, a stamped header with the care room's name
+   PICTURE: the month's order sheet itself, at the top
+   COLOUR and TYPE: petrol #0f4c5c header field, white paper, coral #e4572e for actions; Kantumruy Pro
+   LAYOUT: header band with month switcher, tabs, one column of rows, sticky action bar */
+:root{color-scheme:light dark;--bg:light-dark(#edf4fc,#07121e);--paper:light-dark(#fff,#0f1e2e);--ink:light-dark(#0c2442,#e4eef8);--mute:light-dark(#566c85,#8fa6bf);--line:light-dark(#d3e2f2,#1d3248);--pet:light-dark(#0a5bb5,#3d8fe6);--pet2:light-dark(#e4effc,#14304d);--acc:#d7263d;--red:#d7263d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Kantumruy Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:0 14px}
+button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:2px}
+input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 12px;font-size:16px;width:100%}
+.pri{background:linear-gradient(180deg,#1a7ae0,#0a5bb5);color:#fff;border-color:#0a5bb5;font-weight:600;box-shadow:0 3px 10px rgb(10 91 181/.3)}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+.mute{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(135deg,#083f86 0%,#0a5bb5 55%,#1e90e0 100%);color:#fff;padding:22px 0 0}
+header h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.15;text-wrap:balance;display:flex;align-items:center;gap:12px}.logo{flex:none;width:44px;height:44px;background:#fff;border-radius:12px;display:grid;place-items:center}.logo svg{width:62%;height:62%}
+header .sub{opacity:.8;font-size:14px}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+.tabs button{border:0;border-radius:10px 10px 0 0;background:transparent;color:#d8e8fb;flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--pet);font-weight:700}
+#sync{font-size:13px;opacity:.85}
+</style>
+<header>
+  <div class="wrap">
+    <div class="sub">សំណើបញ្ជាទិញថ្នាំប្រចាំខែ · <span id="sync">កំពុងភ្ជាប់…</span></div>
+    <h1><span class="logo"><svg viewBox="0 0 24 24"><path fill="#d7263d" d="M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z"/></svg></span><span id="clinicName">បន្ទប់ថែទាំ ហុន ភាស់</span></h1>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="order" aria-selected="true">បញ្ជីទិញប្រចាំខែ</button>
+      <button role="tab" data-tab="cat" aria-selected="false">បញ្ជីថ្នាំទាំងអស់</button>
+      <button role="tab" data-tab="set" aria-selected="false">ការកំណត់</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 120px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.month{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.month h2{margin:0;font-size:22px;text-align:center;flex:1;color:var(--pet)}
+.month button{width:44px;padding:0;font-size:20px;color:var(--pet);background:var(--pet2);border-color:transparent}
+.note{background:var(--pet2);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.add{position:relative;margin-bottom:12px}
+.sugg{position:absolute;left:0;right:0;top:48px;z-index:5;max-height:320px;overflow:auto;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+.sugg button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:transparent}
+.sugg button:hover,.sugg button.on{background:var(--pet2)}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.row:nth-child(even){background:color-mix(in srgb,var(--pet2) 45%,transparent)}
+.row .n{color:var(--mute);font-size:14px;text-align:right}
+.row .nm{font-weight:500;overflow-wrap:anywhere}
+.row .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:40px;min-height:40px;padding:0;font-size:20px;background:var(--pet2);color:var(--pet);border-color:transparent;font-weight:700}
+.qty input{width:58px;text-align:center;padding:0 4px;min-height:40px}
+.x{border:0;background:transparent;color:var(--mute);font-size:22px;width:40px;padding:0}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}
+.tot{display:flex;flex-wrap:wrap;gap:6px 24px;padding:12px 14px;border-top:3px solid var(--pet);font-weight:700;color:var(--pet);background:var(--pet2);border-radius:0 0 14px 14px}
+.tot span{white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px}
+.bar button{flex:1 1 150px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto auto}.row .n{display:none}}
+</style>
+<main class="wrap">
+  <section id="v-order"></section>
+  <section id="v-cat" hidden></section>
+  <section id="v-set" hidden></section>
+</main>
+
+<style>
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.crow .acts{display:flex;gap:6px}
+.crow .acts button{min-height:40px;padding:0 10px;font-size:14px}
+.crow.in .nm::after{content:" ✓ ក្នុងបញ្ជី";color:var(--acc);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>:first-child{grid-column:1/-1}}
+label{font-size:14px;color:var(--mute);display:block}
+.box{padding:14px;margin-bottom:12px}
+.box h3{margin:0 0 8px;font-size:17px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;font:inherit;font-size:16px;color:inherit}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);display:grid;place-items:center;padding:12px;z-index:20}
+.dlg>div{background:var(--paper);border-radius:14px;max-width:820px;width:100%;max-height:92vh;overflow:auto}
+.dlg .top{display:flex;gap:8px;justify-content:flex-end;padding:10px;position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<style id="sheetcss">
+.sheet{background:#fff;color:#111;font-family:"Kantumruy Pro",system-ui,sans-serif;padding:32px 28px;max-width:800px;margin:0 auto}
+.sheet .hd{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:4px solid #d7263d;padding-bottom:12px}
+.sheet .hd h1{margin:0;font-size:26px;color:#0a5bb5;line-height:1.2}
+.sheet .hd p{margin:2px 0;font-size:14px;color:#444}
+.sheet h2{text-align:center;font-size:20px;margin:18px 0 4px}
+.sheet .meta{text-align:center;font-size:14px;color:#444;margin-bottom:14px}
+.sheet table{width:100%;border-collapse:collapse;font-size:15px}
+.sheet th,.sheet td{border:1px solid #cfd8db;padding:7px 9px;text-align:left}
+.sheet th{background:#0a5bb5;color:#fff;font-weight:600;border-color:#0a5bb5}
+.sheet td.r,.sheet th.r{text-align:right;white-space:nowrap}
+.sheet tfoot td{font-weight:700;background:#f6f9fa}
+.sheet .sig{display:flex;justify-content:space-between;margin-top:40px;font-size:14px;gap:20px}
+.sheet .sig div{text-align:center;min-width:180px}
+.sheet .sig div span{display:block;margin-top:60px;border-top:1px dotted #888;padding-top:4px}
+</style>
+<div id="toast" role="status"></div>
+<div class="bar" id="bar">
+  <div class="wrap">
+    <button class="pri" data-act="preview">មើលទំព័របញ្ជាទិញ</button>
+    <button data-act="download">ទាញយកទំព័រ (HTML)</button>
+    <button data-act="copy">ចម្លងជាអត្ថបទ</button>
+  </div>
+</div>
+<div id="dlg"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const KM=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=new Date();
+const CUR=today.getFullYear()+'-'+pad(today.getMonth()+1);
+const mLabel=m=>{const [y,mm]=m.split('-');return 'ខែ'+KM[+mm-1]+' ឆ្នាំ'+y};
+const shiftM=(m,d)=>{let [y,mm]=m.split('-').map(Number);mm+=d;while(mm<1){mm+=12;y--}while(mm>12){mm-=12;y++}return y+'-'+pad(mm)};
+const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const copy=o=>JSON.parse(JSON.stringify(o));
+const S={meds:{},orders:{},set:{clinic:'បន្ទប់ថែទាំ ហុន ភាស់',phone:'',addr:'',supplier:'',cur:'៛'},month:CUR,tab:'order',q:'',cq:'',note:'',edit:null};
+let db=null,local=false,started=false;const pending={},timers={};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const err=e=>{console.error(e);toast('រក្សាទុកមិនបាន សូមព្យាយាមម្តងទៀត')};
+
+/* ---------- storage ---------- */
+const LS='honphas-order-v1';
+function lsSave(){if(!local)return;try{localStorage.setItem(LS,JSON.stringify({meds:S.meds,orders:S.orders,set:S.set}))}catch(e){}}
+function putMed(m){S.meds[m.id]=m;render();if(db)db.doc('meds/'+m.id).set(m).catch(err);else lsSave()}
+function delMed(id){delete S.meds[id];render();if(db)db.doc('meds/'+id).delete().catch(err);else lsSave()}
+function putOrder(m){render();if(!db){lsSave();return}pending[m]=1;clearTimeout(timers[m]);timers[m]=setTimeout(()=>db.doc('orders/'+m).set(S.orders[m]).catch(err).finally(()=>delete pending[m]),500)}
+function putSet(){render();if(db)db.doc('settings/main').set(S.set).catch(err);else lsSave()}
+
+function ensureMonth(){
+  if(S.orders[CUR])return;
+  const prev=Object.keys(S.orders).filter(k=>k<CUR).sort().pop();
+  const items=prev?S.orders[prev].items.map(it=>{const m=S.meds[it.id];return m?{...it,name:m.name,unit:m.unit,price:m.price}:it}):[];
+  S.orders[CUR]={items,from:prev||'',created:today.getDate()+'/'+(today.getMonth()+1)+'/'+today.getFullYear()};
+  if(prev)S.note='បានបង្កើតបញ្ជីខែនេះដោយស្វ័យប្រវត្តិ ចម្លងពី'+mLabel(prev)+'។ កែចំនួន ឬដកថ្នាំដែលមិនទិញបាន។';
+  putOrder(CUR);
+}
+function startLocal(msg){
+  if(started)return;started=true;local=true;
+  try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.meds=d.meds||{};S.orders=d.orders||{};S.set={...S.set,...d.set}}}catch(e){}
+  $('#sync').textContent=msg;ensureMonth();render();
+}
+function startDb(d){
+  if(started)return;started=true;db=d;let gotO=false;
+  const timeout=setTimeout(()=>{if(!gotO)$('#sync').textContent='ការភ្ជាប់យឺត…'},10000);
+  db.collection('meds').onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=copy(x.data()));S.meds=o;render()},err);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists)S.set={...S.set,...copy(s.data())};render()},err);
+  db.collection('orders').onSnapshot(s=>{
+    s.docs.forEach(x=>{if(!pending[x.id])S.orders[x.id]=copy(x.data())});
+    if(!(s.metadata&&s.metadata.fromCache)){gotO=true;clearTimeout(timeout);$('#sync').textContent='រក្សាទុកស្វ័យប្រវត្តិ · ប្រើបានលើទូរសព្ទ និងកុំព្យូទ័រ';ensureMonth()}
+    render();
+  },err);
+}
+(async()=>{
+  const t=setTimeout(()=>startLocal('រក្សាទុកក្នុងឧបករណ៍នេះតែប៉ុណ្ណោះ'),12000);
+  let d=null;try{d=window.claude&&await window.claude.use('db')}catch(e){}
+  clearTimeout(t);
+  if(d)startDb(d);else startLocal('រក្សាទុកក្នុងឧបករណ៍នេះតែប៉ុណ្ណោះ');
+})();
+
+/* ---------- order view ---------- */
+const ord=()=>S.orders[S.month];
+const hasPrice=o=>o&&o.items.some(i=>+i.price>0);
+const total=o=>o.items.reduce((a,i)=>a+(+i.price||0)*(+i.boxes||0),0);
+function rOrder(){
+  const o=ord();let h=`<div class="month"><button data-act="mprev" aria-label="ខែមុន">‹</button><h2>${esc(mLabel(S.month))}</h2><button data-act="mnext" aria-label="ខែក្រោយ">›</button></div>`;
+  if(S.note&&S.month===CUR)h+=`<div class="note">${esc(S.note)}</div>`;
+  if(!started){return h+`<div class="card empty">កំពុងផ្ទុកទិន្នន័យ…</div>`}
+  if(!o){return h+`<div class="card empty">មិនទាន់មានបញ្ជីសម្រាប់ខែនេះទេ<br><br><button class="pri" data-act="mcreate">បង្កើតបញ្ជីខែនេះ</button></div>`}
+  h+=`<div class="add"><input id="q" placeholder="ស្វែងរកថ្នាំដើម្បីបន្ថែម…" autocomplete="off" value="${esc(S.q)}"><div class="sugg card" id="sugg" hidden></div></div>`;
+  h+=`<div class="card">`;
+  if(!o.items.length)h+=`<div class="empty">${Object.keys(S.meds).length?'ស្វែងរកខាងលើ ដើម្បីបន្ថែមថ្នាំចូលបញ្ជីទិញ':'មិនទាន់មានថ្នាំទេ។ ចូល «បញ្ជីថ្នាំទាំងអស់» ដើម្បីនាំចូល ឬបន្ថែមថ្នាំ។'}</div>`;
+  o.items.forEach((it,i)=>{h+=`<div class="row"><span class="n">${i+1}</span><div class="nm">${esc(it.name)}<small>${esc(it.unit||'ប្រអប់')}${+it.price?' · '+fmt(it.price)+' '+esc(S.set.cur):''}</small></div>
+    <div class="qty"><button data-act="dec" data-i="${i}" aria-label="ដក">−</button><input inputmode="numeric" data-i="${i}" class="qn" value="${esc(it.boxes)}" aria-label="ចំនួន"><button data-act="inc" data-i="${i}" aria-label="បន្ថែម">+</button></div>
+    <button class="x" data-act="rm" data-i="${i}" aria-label="ដកចេញ">×</button></div>`});
+  if(o.items.length){const b=o.items.reduce((a,i)=>a+(+i.boxes||0),0);h+=`<div class="tot"><span>${o.items.length} មុខ</span><span>${fmt(b)} ឯកតា</span>${hasPrice(o)?`<span>សរុប ${fmt(total(o))} ${esc(S.set.cur)}</span>`:''}</div>`}
+  return h+`</div>`;
+}
+function sugg(){
+  const box=$('#sugg');if(!box)return;const q=S.q.trim().toLowerCase();
+  if(!q){box.hidden=true;return}
+  const inIds=new Set(ord().items.map(i=>i.id));
+  const list=Object.values(S.meds).filter(m=>m.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,10);
+  box.innerHTML=list.map(m=>`<button data-act="addm" data-id="${esc(m.id)}"><span>${esc(m.name)}</span><span class="mute">${inIds.has(m.id)?'✓ មានហើយ':esc(m.unit||'ប្រអប់')}</span></button>`).join('')+`<button data-act="addnew"><span>+ បន្ថែមថ្នាំថ្មី «${esc(S.q.trim())}»</span></button>`;
+  box.hidden=false;
+}
+function addToOrder(m){const o=ord();if(!o)return;const ex=o.items.find(i=>i.id===m.id);if(ex)ex.boxes=(+ex.boxes||0)+1;else o.items.push({id:m.id,name:m.name,unit:m.unit||'ប្រអប់',price:m.price||0,boxes:1});S.q='';putOrder(S.month);toast('បានបន្ថែម '+m.name)}
+
+/* ---------- catalog view ---------- */
+function rCat(){
+  const meds=Object.values(S.meds).sort((a,b)=>a.name.localeCompare(b.name));const q=S.cq.trim().toLowerCase();
+  const inIds=new Set((ord()?.items||[]).map(i=>i.id));const e=S.edit&&S.meds[S.edit];
+  let h=`<div class="card box"><h3>${e?'កែថ្នាំ':'បន្ថែមថ្នាំ'}</h3><form id="mf" class="grid">
+   <div><label for="fn">ឈ្មោះថ្នាំ</label><input id="fn" required value="${esc(e?.name)}"></div>
+   <div><label for="fu">ឯកតា</label><input id="fu" value="${esc(e?.unit||'ប្រអប់')}"></div>
+   <div><label for="fp">តម្លៃ/ឯកតា</label><input id="fp" inputmode="decimal" value="${esc(e?.price||'')}"></div>
+   <div style="display:flex;gap:6px"><button class="pri" type="submit">${e?'រក្សាទុក':'បន្ថែម'}</button>${e?'<button type="button" data-act="cancel">បោះបង់</button>':''}</div></form></div>
+  <details class="card box"><summary>នាំចូលបញ្ជីថ្នាំពី Excel ឬបិទភ្ជាប់អត្ថបទ</summary>
+   <p class="mute">ឯកសារ Excel/CSV ដែលមានជួរឈរ «ឈ្មោះ» (និង «តម្លៃ», «ឯកតា» បើមាន)។ ថ្នាំដែលមានឈ្មោះដូចគ្នានឹងមិនស្ទួនទេ។</p>
+   <input type="file" id="ff" accept=".xlsx,.xls,.csv">
+   <p class="mute">ឬបិទភ្ជាប់ ១ ជួរ ១ ថ្នាំ៖ <code>ឈ្មោះ, តម្លៃ, ឯកតា</code></p>
+   <textarea id="ft" placeholder="Paracetamol 500mg, 12000, ប្រអប់"></textarea>
+   <button data-act="paste" style="margin-top:8px">នាំចូលអត្ថបទ</button></details>
+  <input id="cq" placeholder="ស្វែងរកក្នុងបញ្ជី ${meds.length} មុខ…" value="${esc(S.cq)}" style="margin-bottom:10px"><div class="card" id="clist">`;
+  return h+rCatList(meds,q,inIds)+`</div>`;
+}
+function rCatList(meds,q,inIds){
+  const l=meds.filter(m=>!q||m.name.toLowerCase().includes(q));
+  if(!l.length)return `<div class="empty">${meds.length?'រកមិនឃើញ':'មិនទាន់មានថ្នាំក្នុងបញ្ជីទេ'}</div>`;
+  return l.slice(0,300).map(m=>`<div class="crow ${inIds.has(m.id)?'in':''}"><div class="nm">${esc(m.name)}<div class="mute">${esc(m.unit||'ប្រអប់')}${+m.price?' · '+fmt(m.price)+' '+esc(S.set.cur):''}</div></div>
+   <div class="acts"><button data-act="addm" data-id="${esc(m.id)}">+ បញ្ជីទិញ</button><button data-act="edit" data-id="${esc(m.id)}">កែ</button><button data-act="del" data-id="${esc(m.id)}" aria-label="លុប">លុប</button></div></div>`).join('')+(l.length>300?`<div class="empty">បង្ហាញ ៣០០ ដំបូង · សូមស្វែងរក</div>`:'');
+}
+function importRows(rows){
+  const names=new Set(Object.values(S.meds).map(m=>m.name.trim().toLowerCase()));let n=0;
+  rows.forEach(r=>{const name=String(r.name||'').trim();if(!name||names.has(name.toLowerCase()))return;names.add(name.toLowerCase());n++;
+    putMed({id:uid(),name,unit:String(r.unit||'ប្រអប់').trim()||'ប្រអប់',price:parseFloat(String(r.price||'').replace(/[^\d.]/g,''))||0})});
+  toast('បាននាំចូល '+n+' មុខ');
+}
+function parseSheet(aoa){
+  const rx={name:/ឈ្មោះ|name|ថ្នាំ|drug|medicine|item/i,price:/តម្លៃ|price|cost/i,unit:/ឯកតា|unit|ទម្រង់|form/i};
+  let hi=aoa.findIndex(r=>r.some(c=>rx.name.test(String(c))));let col={};
+  if(hi>=0){aoa[hi].forEach((c,i)=>{for(const k in rx)if(col[k]==null&&rx[k].test(String(c)))col[k]=i})}
+  else{hi=-1;const r=aoa.find(r=>r.some(c=>c!==''))||[];col.name=r.findIndex(c=>typeof c==='string'&&c.trim());col.price=r.findIndex(c=>typeof c==='number')}
+  return aoa.slice(hi+1).map(r=>({name:r[col.name],price:col.price>=0?r[col.price]:'',unit:col.unit!=null?r[col.unit]:''}));
+}
+
+/* ---------- settings ---------- */
+function rSet(){const s=S.set;const f=(id,l,v,p)=>`<div style="margin-bottom:10px"><label for="${id}">${l}</label><input id="${id}" value="${esc(v)}" placeholder="${esc(p||'')}"></div>`;
+  return `<form id="sf" class="card box"><h3>ព័ត៌មានលើទំព័របញ្ជាទិញ</h3>${f('s1','ឈ្មោះបន្ទប់ថែទាំ',s.clinic)}${f('s2','លេខទូរសព្ទ',s.phone,'0xx xxx xxx')}${f('s3','អាសយដ្ឋាន',s.addr)}${f('s4','ផ្ញើជូន (ឈ្មោះអ្នកលក់ថ្នាំ / ឱសថស្ថាន)',s.supplier)}${f('s5','រូបិយប័ណ្ណ',s.cur,'៛ ឬ $')}<button class="pri" type="submit">រក្សាទុក</button></form>`}
+
+/* ---------- order sheet ---------- */
+function sheet(m){
+  const o=S.orders[m],s=S.set,p=hasPrice(o);const d=new Date();
+  const rows=o.items.map((it,i)=>`<tr><td class="r">${i+1}</td><td>${esc(it.name)}</td><td>${esc(it.unit||'ប្រអប់')}</td><td class="r">${fmt(it.boxes)}</td>${p?`<td class="r">${+it.price?fmt(it.price):''}</td><td class="r">${+it.price?fmt(it.price*it.boxes):''}</td>`:''}</tr>`).join('');
+  return `<div class="sheet"><div class="hd"><div><h1>${esc(s.clinic)}</h1>${s.addr?`<p>${esc(s.addr)}</p>`:''}${s.phone?`<p>ទូរសព្ទ៖ ${esc(s.phone)}</p>`:''}</div><div style="text-align:right"><p>កាលបរិច្ឆេទ៖ ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}</p>${s.supplier?`<p>ជូនចំពោះ៖ ${esc(s.supplier)}</p>`:''}</div></div>
+  <h2>សំណើបញ្ជាទិញថ្នាំ</h2><div class="meta">${esc(mLabel(m))} · ${o.items.length} មុខ</div>
+  <table><thead><tr><th class="r">ល.រ</th><th>ឈ្មោះថ្នាំ</th><th>ឯកតា</th><th class="r">ចំនួន</th>${p?`<th class="r">តម្លៃ/ឯកតា</th><th class="r">សរុប</th>`:''}</tr></thead><tbody>${rows}</tbody>
+  ${p?`<tfoot><tr><td colspan="5" class="r">សរុបទាំងអស់ (${esc(s.cur)})</td><td class="r">${fmt(total(o))}</td></tr></tfoot>`:''}</table>
+  <div class="sig"><div>អ្នកលក់<span>ហត្ថលេខា</span></div><div>អ្នកស្នើសុំ<span>${esc(s.clinic)}</span></div></div></div>`;
+}
+function sheetFile(m){return `<!DOCTYPE html><html lang="km"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>សំណើបញ្ជាទិញថ្នាំ ${esc(mLabel(m))} - ${esc(S.set.clinic)}</title><link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#eef2f3}${$('#sheetcss').textContent}.pb{display:block;margin:16px auto;padding:10px 24px;font:inherit;font-size:16px;border:0;border-radius:8px;background:#0a5bb5;color:#fff;cursor:pointer}@media print{.pb{display:none}body{background:#fff}}</style></head><body><button class="pb" onclick="window.print()">បោះពុម្ព</button>${sheet(m)}</body></html>`}
+function text(m){const o=S.orders[m];return `${S.set.clinic}\nសំណើបញ្ជាទិញថ្នាំ ${mLabel(m)}\n\n`+o.items.map((i,k)=>`${k+1}. ${i.name} — ${i.boxes} ${i.unit||'ប្រអប់'}`).join('\n')+(S.set.phone?`\n\nទូរសព្ទ៖ ${S.set.phone}`:'')}
+
+/* ---------- render & events ---------- */
+function render(){
+  $('#clinicName').textContent=S.set.clinic||'បន្ទប់ថែទាំ';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
+  ['order','cat','set'].forEach(t=>$('#v-'+t).hidden=S.tab!==t);
+  $('#bar').hidden=S.tab!=='order'||!ord()||!ord().items.length;
+  const a=document.activeElement,aid=a&&a.id,pos=a&&a.selectionStart;
+  if(S.tab==='order'){$('#v-order').innerHTML=rOrder();sugg()}
+  if(S.tab==='cat'){if(aid==='cq'&&$('#clist')){const inIds=new Set((ord()?.items||[]).map(i=>i.id));$('#clist').innerHTML=rCatList(Object.values(S.meds).sort((a,b)=>a.name.localeCompare(b.name)),S.cq.trim().toLowerCase(),inIds);return}$('#v-cat').innerHTML=rCat()}
+  if(S.tab==='set'&&aid?.[0]!=='s')$('#v-set').innerHTML=rSet();
+  if(aid==='q'||aid==='cq'){const el=$('#'+aid);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
+}
+function openDlg(m){$('#dlg').innerHTML=`<div class="dlg" data-act="close"><div><div class="top"><button data-act="download">ទាញយក HTML</button><button data-act="close">បិទ</button></div>${sheet(m)}</div></div>`}
+
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-act],[data-tab]');if(!b)return;
+  if(b.dataset.tab){S.tab=b.dataset.tab;S.edit=null;render();return}
+  const act=b.dataset.act,o=ord(),i=+b.dataset.i;
+  if(act==='close'&&ev.target!==b)return;
+  switch(act){
+    case 'mprev':S.month=shiftM(S.month,-1);render();break;
+    case 'mnext':S.month=shiftM(S.month,1);render();break;
+    case 'mcreate':{const prev=Object.keys(S.orders).filter(k=>k<S.month).sort().pop();S.orders[S.month]={items:prev?copy(S.orders[prev].items):[],from:prev||''};putOrder(S.month);break}
+    case 'inc':o.items[i].boxes=(+o.items[i].boxes||0)+1;putOrder(S.month);break;
+    case 'dec':o.items[i].boxes=Math.max(1,(+o.items[i].boxes||1)-1);putOrder(S.month);break;
+    case 'rm':{const r=o.items.splice(i,1)[0];putOrder(S.month);toast('បានដក '+r.name);break}
+    case 'addm':{const m=S.meds[b.dataset.id];if(m){if(!o){S.month=CUR;ensureMonth()}addToOrder(m)}break}
+    case 'addnew':{const name=S.q.trim();const m={id:uid(),name,unit:'ប្រអប់',price:0};putMed(m);addToOrder(m);break}
+    case 'edit':S.edit=b.dataset.id;render();window.scrollTo({top:0});break;
+    case 'cancel':S.edit=null;render();break;
+    case 'del':{const m=S.meds[b.dataset.id];if(b.dataset.sure){delMed(m.id);toast('បានលុប '+m.name)}else{b.dataset.sure=1;b.textContent='ប្រាកដ?';b.style.color='var(--acc)';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='លុប';b.style.color=''}},3000)}break}
+    case 'paste':importRows($('#ft').value.split('\n').map(l=>{const p=l.split(/\t|,|\s+-\s+/);return{name:p[0],price:p[1],unit:p[2]}}));$('#ft').value='';break;
+    case 'preview':openDlg(S.month);break;
+    case 'close':$('#dlg').innerHTML='';break;
+    case 'copy':try{await navigator.clipboard.writeText(text(S.month));toast('បានចម្លង · បិទភ្ជាប់ក្នុង Telegram បាន')}catch(e){toast('ចម្លងមិនបាន')}break;
+    case 'download':{let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
+      if(!dl){const bl=new Blob([sheetFile(S.month)],{type:'text/html'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='Order-'+S.month+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('បានទាញយក · ផ្ញើឯកសារនេះទៅអ្នកលក់ថ្នាំ');break}
+      try{await dl.save({filename:'Order-'+S.month+'.html',data:sheetFile(S.month)});toast('បានទាញយក · ផ្ញើឯកសារនេះទៅអ្នកលក់ថ្នាំ')}catch(e){if(e&&e.code!=='declined')toast(e.code==='host_unavailable'?'សូមបើកក្នុង browser ដើម្បីទាញយក':'ទាញយកមិនបាន')}break}
+  }
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.id==='q'){S.q=t.value;sugg()}
+  if(t.id==='cq'){S.cq=t.value;render()}
+});
+document.addEventListener('change',async ev=>{
+  const t=ev.target;
+  if(t.classList.contains('qn')){const o=ord();o.items[+t.dataset.i].boxes=Math.max(1,parseInt(t.value)||1);putOrder(S.month)}
+  if(t.id==='ff'&&t.files[0]){if(!window.XLSX){toast('កំពុងផ្ទុកកម្មវិធីអាន Excel សូមព្យាយាមម្តងទៀត');return}
+    try{const wb=XLSX.read(await t.files[0].arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];importRows(parseSheet(XLSX.utils.sheet_to_json(ws,{header:1,defval:''})))}catch(e){toast('អានឯកសារមិនបាន')}t.value=''}
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.target.id==='q'&&ev.key==='Enter'){ev.preventDefault();const f=$('#sugg button');if(f)f.click()}
+  if(ev.key==='Escape')$('#dlg').innerHTML='';
+});
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();
+  if(ev.target.id==='mf'){const name=$('#fn').value.trim();if(!name)return;const id=S.edit||uid();putMed({id,name,unit:$('#fu').value.trim()||'ប្រអប់',price:parseFloat($('#fp').value)||0});toast(S.edit?'បានរក្សាទុក':'បានបន្ថែម '+name);S.edit=null;render()}
+  if(ev.target.id==='sf'){S.set={clinic:$('#s1').value.trim()||'បន្ទប់ថែទាំ ហុន ភាស់',phone:$('#s2').value.trim(),addr:$('#s3').value.trim(),supplier:$('#s4').value.trim(),cur:$('#s5').value.trim()||'៛'};document.activeElement.blur();putSet();toast('បានរក្សាទុក')}
+});
+render();
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
